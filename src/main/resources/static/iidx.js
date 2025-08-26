@@ -685,6 +685,40 @@ const IIDXSeriesCrawler = {
         if (progressCount) progressCount.textContent = `${current} / ${total}`;
     },
 
+    // 진행 상황 애니메이션 시작
+    startProgressAnimation: function(baseMessage) {
+        const ui = document.querySelector('.iidx-crawler-ui');
+        if (!ui) return;
+
+        const progressText = ui.querySelector('.progress-text');
+        if (!progressText) return;
+
+        this.animationInterval = setInterval(() => {
+            const dots = progressText.dataset.dots || '';
+            let newDots = '';
+            
+            if (dots === '') newDots = '.';
+            else if (dots === '.') newDots = '..';
+            else if (dots === '..') newDots = '...';
+            else newDots = '';
+            
+            progressText.dataset.dots = newDots;
+            progressText.textContent = baseMessage + newDots;
+        }, 500);
+
+        // 초기 메시지 설정
+        progressText.textContent = baseMessage;
+        progressText.dataset.dots = '';
+    },
+
+    // 진행 상황 애니메이션 중지
+    stopProgressAnimation: function() {
+        if (this.animationInterval) {
+            clearInterval(this.animationInterval);
+            this.animationInterval = null;
+        }
+    },
+
     // 지연 함수
     delay: function (ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
@@ -706,8 +740,9 @@ const IIDXSeriesCrawler = {
 
         // 서버에 데이터 저장
         try {
-            this.updateProgress('Saving data to server...', 32, 32);
+            this.startProgressAnimation('Saving data to server');
             await this.saveDataToServer(allData);
+            this.stopProgressAnimation();
 
             // UI 최종 업데이트
             setTimeout(() => {
