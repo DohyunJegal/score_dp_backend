@@ -135,8 +135,9 @@ public class UserService {
         int savedCount = 0;
         
         for (UserCrawledDataRequestDto.SongScoreDto songDto : requestDto.getSongs()) {
-            // score가 0인 곡은 저장하지 않음
-            if (songDto.getScore() == null || songDto.getScore() <= 0) {
+            // NO PLAY이면서 score가 0인 곡은 저장하지 않음
+            if ((songDto.getScore() == null || songDto.getScore() <= 0) && 
+                "NO PLAY".equalsIgnoreCase(songDto.getClearLamp())) {
                 continue;
             }
             
@@ -179,8 +180,9 @@ public class UserService {
         int newCount = 0;
         
         for (UserCrawledDataRequestDto.SongScoreDto songDto : requestDto.getSongs()) {
-            // score가 0인 곡은 처리하지 않음
-            if (songDto.getScore() == null || songDto.getScore() <= 0) {
+            // NO PLAY이면서 score가 0인 곡은 처리하지 않음
+            if ((songDto.getScore() == null || songDto.getScore() <= 0) && 
+                "NO PLAY".equalsIgnoreCase(songDto.getClearLamp())) {
                 continue;
             }
             
