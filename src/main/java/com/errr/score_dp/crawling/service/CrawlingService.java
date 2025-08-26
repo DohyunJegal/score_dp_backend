@@ -315,9 +315,10 @@ public class CrawlingService {
         if (normalized.contains("rootage")) return 26;
         if (normalized.contains("heroic verse")) return 27;
         if (normalized.contains("bistrover")) return 28;
-        if (normalized.contains("castour")) return 29;
+        if (normalized.contains("casthour")) return 29;
         if (normalized.contains("resident")) return 30;
         if (normalized.contains("epolis")) return 31;
+        if (normalized.contains("pinky crush")) return 32;
 
         // 숫자가 포함된 경우 추출 시도
         Pattern pattern = Pattern.compile("(\\d+)");
