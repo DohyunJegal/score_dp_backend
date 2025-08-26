@@ -1,8 +1,3 @@
-/**
- * beatmania IIDX series.html 기반 데이터 크롤링 시스템
- * 모든 버전(31~0)의 DP HYPER/ANOTHER/LEGGENDARIA 데이터를 백그라운드에서 수집
- */
-
 const IIDXSeriesCrawler = {
 
     // 시작 함수 - 사용자 정보 가져오고 시작
@@ -95,6 +90,11 @@ const IIDXSeriesCrawler = {
 
         } catch (error) {
             console.error('Error parsing user info:', error);
+        }
+
+        // 로그인 상태 확인
+        if (!userInfo.djName || !userInfo.iidxId) {
+            throw new Error('로그인이 필요합니다. 로그인 후 다시 시도해주세요.');
         }
 
         return userInfo;
@@ -473,17 +473,18 @@ const IIDXSeriesCrawler = {
             transform: translate(-50%, -50%);
             width: 450px;
             padding: 25px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #2a2a2a;
             color: white;
-            border-radius: 15px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            border: 1px solid #444;
             z-index: 9999;
             font-family: Arial, sans-serif;
             font-size: 14px;
         `;
 
         uiDiv.innerHTML = `
-            <h2 style="margin: 0 0 20px 0; color: #fff; text-align: center;">🎮 IIDX Data Crawler</h2>
+            <h2 style="margin: 0 0 20px 0; color: #fff; text-align: center;">Data Crawler</h2>
             <div class="user-info-content">
                 <div style="text-align: center; padding: 20px;">
                     <div style="font-size: 18px; margin-bottom: 10px;">사용자 정보 가져오는 중...</div>
@@ -516,49 +517,45 @@ const IIDXSeriesCrawler = {
         if (!contentDiv) return;
 
         contentDiv.innerHTML = `
-            <div style="background: rgba(255,255,255,0.1); border-radius: 10px; padding: 20px; margin-bottom: 20px;">
-                <h3 style="margin: 0 0 15px 0; color: #fff; text-align: center;">👤 사용자 정보</h3>
+            <div style="background: rgba(255,255,255,0.05); border-radius: 6px; padding: 20px; margin-bottom: 20px; border: 1px solid #555;">
+                <h3 style="margin: 0 0 15px 0; color: #fff; text-align: center;">사용자 정보</h3>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
                     <div><strong>DJ NAME:</strong></div>
                     <div>${userInfo.djName || '정보 없음'}</div>
                     <div><strong>IIDX ID:</strong></div>
                     <div>${userInfo.iidxId || '정보 없음'}</div>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr; gap: 10px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.2);">
+                <div style="display: grid; grid-template-columns: 1fr; gap: 10px; padding-top: 15px; border-top: 1px solid #555;">
                     <div style="text-align: center;">
                         <div><strong>DP 단위</strong></div>
-                        <div style="font-size: 18px; color: #FFD700;">${userInfo.dpRank || '-'}</div>
+                        <div style="font-size: 18px; color: #ccc;">${userInfo.dpRank || '-'}</div>
                     </div>
                 </div>
             </div>
             <div style="text-align: center;">
                 <button class="start-crawl-btn" style="
-                    background: linear-gradient(45deg, #4CAF50, #45a049);
+                    background: #555;
                     color: white;
                     border: none;
                     padding: 12px 30px;
-                    border-radius: 25px;
+                    border-radius: 4px;
                     font-size: 16px;
-                    font-weight: bold;
                     cursor: pointer;
-                    box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
-                    transition: all 0.3s ease;
+                    transition: background 0.2s ease;
                     margin-right: 10px;
-                " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(76, 175, 80, 0.4)';" onmouseout="this.style.transform=''; this.style.boxShadow='0 4px 15px rgba(76, 175, 80, 0.3)';">
+                " onmouseover="this.style.background='#666';" onmouseout="this.style.background='#555';">
                     시작
                 </button>
                 <button class="cancel-btn" style="
-                    background: linear-gradient(45deg, #f44336, #da190b);
+                    background: #333;
                     color: white;
-                    border: none;
+                    border: 1px solid #555;
                     padding: 12px 30px;
-                    border-radius: 25px;
+                    border-radius: 4px;
                     font-size: 16px;
-                    font-weight: bold;
                     cursor: pointer;
-                    box-shadow: 0 4px 15px rgba(244, 67, 54, 0.3);
-                    transition: all 0.3s ease;
-                " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(244, 67, 54, 0.4)';" onmouseout="this.style.transform=''; this.style.boxShadow='0 4px 15px rgba(244, 67, 54, 0.3)';">
+                    transition: background 0.2s ease;
+                " onmouseover="this.style.background='#444';" onmouseout="this.style.background='#333';">
                     취소
                 </button>
             </div>
@@ -589,35 +586,31 @@ const IIDXSeriesCrawler = {
 
         contentDiv.innerHTML = `
             <div style="text-align: center; padding: 20px;">
-                <div style="font-size: 18px; margin-bottom: 10px; color: #ffcdd2;">오류 발생</div>
+                <div style="font-size: 18px; margin-bottom: 10px; color: #ff9999;">오류 발생</div>
                 <div style="margin-bottom: 20px; opacity: 0.9;">${errorMessage}</div>
                 <button class="retry-btn" style="
-                    background: linear-gradient(45deg, #2196F3, #0d8bf2);
+                    background: #555;
                     color: white;
                     border: none;
                     padding: 12px 30px;
-                    border-radius: 25px;
+                    border-radius: 4px;
                     font-size: 16px;
-                    font-weight: bold;
                     cursor: pointer;
-                    box-shadow: 0 4px 15px rgba(33, 150, 243, 0.3);
-                    transition: all 0.3s ease;
+                    transition: background 0.2s ease;
                     margin-right: 10px;
-                " onmouseover="this.style.transform='translateY(-2px)';" onmouseout="this.style.transform='';">
+                " onmouseover="this.style.background='#666';" onmouseout="this.style.background='#555';">
                     다시 시도
                 </button>
                 <button class="close-error-btn" style="
-                    background: linear-gradient(45deg, #f44336, #da190b);
+                    background: #333;
                     color: white;
-                    border: none;
+                    border: 1px solid #555;
                     padding: 12px 30px;
-                    border-radius: 25px;
+                    border-radius: 4px;
                     font-size: 16px;
-                    font-weight: bold;
                     cursor: pointer;
-                    box-shadow: 0 4px 15px rgba(244, 67, 54, 0.3);
-                    transition: all 0.3s ease;
-                " onmouseover="this.style.transform='translateY(-2px)';" onmouseout="this.style.transform='';">
+                    transition: background 0.2s ease;
+                " onmouseover="this.style.background='#444';" onmouseout="this.style.background='#333';">
                     닫기
                 </button>
             </div>
@@ -646,10 +639,11 @@ const IIDXSeriesCrawler = {
             right: 20px;
             width: 350px;
             padding: 20px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #2a2a2a;
             color: white;
-            border-radius: 10px;
+            border-radius: 8px;
             box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            border: 1px solid #444;
             z-index: 9999;
             font-family: Arial, sans-serif;
             font-size: 14px;
@@ -661,8 +655,8 @@ const IIDXSeriesCrawler = {
         if (contentDiv) {
             contentDiv.innerHTML = `
                 <div class="progress-text" style="margin-bottom: 10px;">Initializing...</div>
-                <div style="background: rgba(255,255,255,0.2); border-radius: 10px; height: 20px; overflow: hidden; margin-bottom: 10px;">
-                    <div class="progress-bar" style="background: #4CAF50; height: 100%; width: 0%; transition: width 0.3s ease;"></div>
+                <div style="background: rgba(255,255,255,0.1); border-radius: 4px; height: 20px; overflow: hidden; margin-bottom: 10px; border: 1px solid #555;">
+                    <div class="progress-bar" style="background: #666; height: 100%; width: 0%; transition: width 0.3s ease;"></div>
                 </div>
                 <div class="progress-count" style="text-align: center; font-size: 12px; opacity: 0.8;">0 / 32</div>
             `;
@@ -671,7 +665,7 @@ const IIDXSeriesCrawler = {
         // 제목 변경
         const title = ui.querySelector('h2');
         if (title) {
-            title.innerHTML = '🎮 IIDX Crawler';
+            title.innerHTML = 'Data Crawler';
             title.style.margin = '0 0 15px 0';
             title.style.fontSize = '18px';
         }
