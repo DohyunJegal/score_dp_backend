@@ -15,6 +15,13 @@ public interface SongEntityRepository extends JpaRepository<SongEntity, Long> {
     Optional<SongEntity> findByTitleAndVersionNo(String title, Integer versionNo);
     
     @Query("""
+        SELECT s FROM SongEntity s 
+        WHERE s.versionNo = :versionNo
+        ORDER BY s.title ASC
+        """)
+    List<SongEntity> findByVersionNo(@Param("versionNo") Integer versionNo);
+    
+    @Query("""
         SELECT DISTINCT s FROM SongEntity s 
         JOIN s.difficulties sd 
         WHERE sd.level = :level

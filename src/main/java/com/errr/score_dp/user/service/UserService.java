@@ -8,6 +8,7 @@ import com.errr.score_dp.user.entity.UserEntity;
 import com.errr.score_dp.user.entity.UserScoreEntity;
 import com.errr.score_dp.user.repository.UserEntityRepository;
 import com.errr.score_dp.user.repository.UserScoreEntityRepository;
+import com.errr.score_dp.util.TitleNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -90,10 +91,18 @@ public class UserService {
         
         try {
             UserEntity user = userOpt.get();
-            
-            // 사용자 정보 업데이트
-            user.setDjName(requestDto.getUserInfo().getDjName());
-            user.setDpRank(requestDto.getUserInfo().getDpRank());
+
+            // DJ Name 변경 시 갱신
+            String newDjName = requestDto.getUserInfo().getDjName();
+            if (newDjName != null && !newDjName.equals(user.getDjName()))
+                user.setDjName(newDjName);
+
+            // DP 단위가 높아지면 갱신
+            String newDpRank = requestDto.getUserInfo().getDpRank();
+            if (newDpRank != null && isDpRankHigher(newDpRank, user.getDpRank())) {
+                user.setDpRank(newDpRank);
+            }
+
             UserEntity updatedUser = userEntityRepository.save(user);
             
             log.info("Updated user info: {} ({})", updatedUser.getDjName(), updatedUser.getIidxId());
@@ -185,20 +194,34 @@ public class UserService {
                                 user.getId(), songEntity.getId(), difficulty);
                 
                 if (existingScore.isPresent()) {
-                    // 기존 스코어 업데이트
-                    UserScoreEntity score = existingScore.get();
-                    Integer pGreat = songDto.getPGreat();
-                    log.debug("Updating score for song: {}, pGreat from DTO: {}", songDto.getTitle(), pGreat);
+                    // 기존 스코어와 비교하여 선택적 업데이트
+                    UserScoreEntity existingScoreEntity = existingScore.get();
+
+                    Integer newScore = songDto.getScore();
+                    UserScoreEntity.DjLevel newDjLevel = parseDjLevel(songDto.getDjLevel());
+                    UserScoreEntity.ClearLamp newClearLamp = parseClearLamp(songDto.getClearLamp());
+                    Integer newPGreat = songDto.getPGreat();
                     
-                    score.setScore(songDto.getScore());
-                    score.setDjLevel(parseDjLevel(songDto.getDjLevel()));
-                    score.setClearLamp(parseClearLamp(songDto.getClearLamp()));
-                    score.setPGreat(pGreat);
+                    boolean needsUpdate = false;
                     
-                    log.debug("UserScore entity pGreat before update: {}", score.getPGreat());
+                    // 점수가 더 높아졌을 때만 점수, 랭크, PGreat 업데이트
+                    if (newScore > existingScoreEntity.getScore()) {
+                        existingScoreEntity.setScore(newScore);
+                        existingScoreEntity.setDjLevel(newDjLevel);
+                        existingScoreEntity.setPGreat(newPGreat);
+                        needsUpdate = true;
+                    }
                     
-                    userScoreEntityRepository.save(score);
-                    updatedCount++;
+                    // 클리어 램프가 더 높아졌을 때만 업데이트
+                    if (newClearLamp.ordinal() > existingScoreEntity.getClearLamp().ordinal()) {
+                        existingScoreEntity.setClearLamp(newClearLamp);
+                        needsUpdate = true;
+                    }
+                    
+                    if (needsUpdate) {
+                        userScoreEntityRepository.save(existingScoreEntity);
+                        updatedCount++;
+                    }
                 } else {
                     // 새로운 스코어 생성
                     Integer pGreat = songDto.getPGreat();
@@ -234,20 +257,33 @@ public class UserService {
     }
     
     private SongEntity findOrCreateSong(UserCrawledDataRequestDto.SongScoreDto songDto) {
-        Optional<SongEntity> existingSong = songEntityRepository
+        // 먼저 정확한 제목으로 검색
+        Optional<SongEntity> exactMatch = songEntityRepository
                 .findByTitleAndVersionNo(songDto.getTitle(), songDto.getVersionNo());
         
-        if (existingSong.isPresent()) {
-            return existingSong.get();
+        if (exactMatch.isPresent()) {
+            return exactMatch.get();
         }
         
-        // 새로운 Song 생성
+        // 정확한 매치가 없으면 같은 버전의 곡들 중에서 정규화된 제목으로 검색
+        List<SongEntity> songsInVersion = songEntityRepository.findByVersionNo(songDto.getVersionNo());
+        
+        for (SongEntity existingSong : songsInVersion) {
+            if (TitleNormalizer.isMatching(songDto.getTitle(), existingSong.getTitle())) {
+                log.info("Found matching song with normalized title: '{}' -> '{}'", 
+                        songDto.getTitle(), existingSong.getTitle());
+                return existingSong;
+            }
+        }
+        
+        // 매칭되는 곡이 없으면 새로운 Song 생성
         SongEntity newSong = SongEntity.builder()
                 .title(songDto.getTitle())
                 .versionNo(songDto.getVersionNo())
                 .versionName(songDto.getVersionName())
                 .build();
         
+        log.info("Created new song: '{}' (Version: {})", songDto.getTitle(), songDto.getVersionNo());
         return songEntityRepository.save(newSong);
     }
     
@@ -276,6 +312,54 @@ public class UserService {
     
     private UserScoreEntity.ClearLamp parseClearLamp(String clearLamp) {
         return UserScoreEntity.ClearLamp.fromDisplayName(clearLamp);
+    }
+    
+    // 단위 비교
+    private boolean isDpRankHigher(String newRank, String currentRank) {
+        int newRankValue = getDpRankValue(newRank);
+        int currentRankValue = getDpRankValue(currentRank);
+        
+        return newRankValue > currentRankValue;
+    }
+    
+    // 단위 -> 숫자 변환
+    private int getDpRankValue(String rank) {
+        String normalizedRank = rank.trim();
+        
+        // 개전
+        if (normalizedRank.contains("皆伝")) {
+            return 1000;
+        }
+        // 중전
+        if (normalizedRank.contains("中伝")) {
+            return 900;
+        }
+        // 단
+        if (normalizedRank.contains("段")) {
+            if (normalizedRank.contains("十")) return 810;
+            if (normalizedRank.contains("九")) return 809;
+            if (normalizedRank.contains("八")) return 808;
+            if (normalizedRank.contains("七")) return 807;
+            if (normalizedRank.contains("六")) return 806;
+            if (normalizedRank.contains("五")) return 805;
+            if (normalizedRank.contains("四")) return 804;
+            if (normalizedRank.contains("三")) return 803;
+            if (normalizedRank.contains("二")) return 802;
+            if (normalizedRank.contains("初")) return 801;
+        }
+        // 급
+        if (normalizedRank.contains("級")) {
+            if (normalizedRank.contains("一")) return 107;
+            if (normalizedRank.contains("二")) return 106;
+            if (normalizedRank.contains("三")) return 105;
+            if (normalizedRank.contains("四")) return 104;
+            if (normalizedRank.contains("五")) return 103;
+            if (normalizedRank.contains("六")) return 102;
+            if (normalizedRank.contains("七")) return 101;
+        }
+
+        // 예외
+        return 0;
     }
     
     private static class ScoreUpdateResult {

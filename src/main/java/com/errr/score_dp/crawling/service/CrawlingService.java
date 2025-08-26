@@ -3,6 +3,7 @@ package com.errr.score_dp.crawling.service;
 import com.errr.score_dp.song.entity.SongEntity;
 import com.errr.score_dp.song.entity.SongDifficultyEntity;
 import com.errr.score_dp.song.repository.SongEntityRepository;
+import com.errr.score_dp.util.TitleNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
@@ -341,36 +342,51 @@ public class CrawlingService {
     }
 
     private SongEntity saveOrUpdateSong(SongEntity song) {
-        Optional<SongEntity> existingSong = songEntityRepository.findByTitleAndVersionNo(
+        // 먼저 정확한 제목으로 검색
+        Optional<SongEntity> exactMatch = songEntityRepository.findByTitleAndVersionNo(
                 song.getTitle(), song.getVersionNo());
 
-        if (existingSong.isPresent()) {
-            SongEntity existing = existingSong.get();
-            existing.setVersionNo(song.getVersionNo());
-            existing.setVersionName(song.getVersionName());
-            
-            // 기존 난이도들을 개별적으로 업데이트하거나 추가
-            for (SongDifficultyEntity newDifficulty : song.getDifficulties()) {
-                // 기존에 같은 난이도가 있는지 확인
-                SongDifficultyEntity existingDifficulty = existing.getDifficulties().stream()
-                    .filter(d -> d.getDifficulty() == newDifficulty.getDifficulty())
-                    .findFirst()
-                    .orElse(null);
-                
-                if (existingDifficulty != null) {
-                    // 기존 난이도 업데이트
-                    existingDifficulty.setLevel(newDifficulty.getLevel());
-                    existingDifficulty.setPerceivedLevel(newDifficulty.getPerceivedLevel());
-                } else {
-                    // 새로운 난이도 추가
-                    newDifficulty.setSong(existing);
-                    existing.getDifficulties().add(newDifficulty);
-                }
-            }
-            
-            return songEntityRepository.save(existing);
-        } else {
-            return songEntityRepository.save(song);
+        if (exactMatch.isPresent()) {
+            return updateExistingSong(exactMatch.get(), song);
         }
+        
+        // 정확한 제목이 없으면 같은 버전의 곡들 중에서 정규화된 제목으로 검색
+        List<SongEntity> songsInVersion = songEntityRepository.findByVersionNo(song.getVersionNo());
+        
+        for (SongEntity existingSong : songsInVersion) {
+            if (TitleNormalizer.isMatching(song.getTitle(), existingSong.getTitle())) {
+                return updateExistingSong(existingSong, song);
+            }
+        }
+        
+        // 매칭되는 곡이 없으면 새로운 Song 생성
+        log.info("Created new song from crawling: '{}' (Version: {})", song.getTitle(), song.getVersionNo());
+        return songEntityRepository.save(song);
+    }
+    
+    private SongEntity updateExistingSong(SongEntity existing, SongEntity newSong) {
+        existing.setVersionNo(newSong.getVersionNo());
+        existing.setVersionName(newSong.getVersionName());
+        
+        // 기존 난이도들을 개별적으로 업데이트하거나 추가
+        for (SongDifficultyEntity newDifficulty : newSong.getDifficulties()) {
+            // 기존에 같은 난이도가 있는지 확인
+            SongDifficultyEntity existingDifficulty = existing.getDifficulties().stream()
+                .filter(d -> d.getDifficulty() == newDifficulty.getDifficulty())
+                .findFirst()
+                .orElse(null);
+            
+            if (existingDifficulty != null) {
+                // 기존 난이도 업데이트
+                existingDifficulty.setLevel(newDifficulty.getLevel());
+                existingDifficulty.setPerceivedLevel(newDifficulty.getPerceivedLevel());
+            } else {
+                // 새로운 난이도 추가
+                newDifficulty.setSong(existing);
+                existing.getDifficulties().add(newDifficulty);
+            }
+        }
+        
+        return songEntityRepository.save(existing);
     }
 }

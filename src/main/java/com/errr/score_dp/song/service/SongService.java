@@ -2,8 +2,8 @@ package com.errr.score_dp.song.service;
 
 import com.errr.score_dp.song.dto.response.SongsByLevelResponseDto;
 import com.errr.score_dp.song.dto.response.SongsWithUserDataResponseDto;
-import com.errr.score_dp.song.entity.SongEntity;
 import com.errr.score_dp.song.entity.SongDifficultyEntity;
+import com.errr.score_dp.song.entity.SongEntity;
 import com.errr.score_dp.song.repository.SongEntityRepository;
 import com.errr.score_dp.user.entity.UserEntity;
 import com.errr.score_dp.user.entity.UserScoreEntity;
@@ -15,8 +15,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -45,7 +46,7 @@ public class SongService {
                         .build();
             }
             
-            // 곡 목록 생성 (RDBMS 방식)
+            // 곡 목록 생성
             List<SongsByLevelResponseDto.SongInfo> songInfos = new ArrayList<>();
             
             for (SongEntity song : songs) {
@@ -68,15 +69,17 @@ public class SongService {
                 }
             }
             
-            // 결과 정렬 (체감 난이도 역순, 그 다음 곡명 순)
+            // 결과 정렬 (체감 난이도 역순, 그 다음 정규화된 곡명 순)
             songInfos.sort((a, b) -> {
                 // 체감 난이도 역순 (높은 것이 먼저)
                 int perceivedLevelCompare = Double.compare(b.getPerceivedLevel(), a.getPerceivedLevel());
                 if (perceivedLevelCompare != 0) {
                     return perceivedLevelCompare;
                 }
-                // 체감 난이도가 같으면 곡명 순
-                return a.getTitle().compareToIgnoreCase(b.getTitle());
+                // 체감 난이도가 같으면 정규화된 곡명 순
+                String normalizedA = TitleNormalizer.normalize(a.getTitle());
+                String normalizedB = TitleNormalizer.normalize(b.getTitle());
+                return normalizedA.compareToIgnoreCase(normalizedB);
             });
             
             return SongsByLevelResponseDto.builder()
@@ -101,7 +104,7 @@ public class SongService {
         log.info("Getting songs by level {} with user data for IIDX ID: {}", level, iidxId);
         
         try {
-            // RDBMS: 유저 정보 조회
+            // 유저 정보 조회
             Optional<UserEntity> userOpt = userEntityRepository.findByIidxId(iidxId);
             if (userOpt.isEmpty()) {
                 return SongsWithUserDataResponseDto.builder()
@@ -112,7 +115,7 @@ public class SongService {
             
             UserEntity user = userOpt.get();
             
-            // RDBMS: 네이티브 쿼리를 사용하여 한 번에 조회
+            // 네이티브 쿼리를 사용하여 한 번에 조회
             List<Object[]> songDataList = userScoreEntityRepository.findSongsWithUserScoresByLevel(level, user.getId());
             
             if (songDataList.isEmpty()) {
@@ -127,7 +130,7 @@ public class SongService {
                         .build();
             }
             
-            // RDBMS: 네이티브 쿼리 결과를 DTO로 변환
+            // 네이티브 쿼리 결과를 DTO로 변환
             List<SongsWithUserDataResponseDto.SongWithUserInfo> songWithUserInfos = new ArrayList<>();
             
             for (Object[] row : songDataList) {
@@ -173,15 +176,17 @@ public class SongService {
                 songWithUserInfos.add(songWithUserInfo);
             }
             
-            // 결과 정렬 (체감 난이도 역순, 그 다음 곡명 순)
+            // 결과 정렬 (체감 난이도 역순, 그 다음 정규화된 곡명 순)
             songWithUserInfos.sort((a, b) -> {
                 // 체감 난이도 역순 (높은 것이 먼저)
                 int perceivedLevelCompare = Double.compare(b.getPerceivedLevel(), a.getPerceivedLevel());
                 if (perceivedLevelCompare != 0) {
                     return perceivedLevelCompare;
                 }
-                // 체감 난이도가 같으면 곡명 순
-                return a.getTitle().compareToIgnoreCase(b.getTitle());
+                // 체감 난이도가 같으면 정규화된 곡명 순
+                String normalizedA = TitleNormalizer.normalize(a.getTitle());
+                String normalizedB = TitleNormalizer.normalize(b.getTitle());
+                return normalizedA.compareToIgnoreCase(normalizedB);
             });
             
             return SongsWithUserDataResponseDto.builder()
