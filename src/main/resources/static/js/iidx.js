@@ -348,7 +348,7 @@ const IIDXSeriesCrawler = {
                         }
 
                         // NO PLAY이면서 score가 0인 경우만 제외
-                        if (!(score <= 0 && clearLamp === 'NO PLAY')) {
+                        if (score > 0 || clearLamp !== 'NO PLAY') {
                             const songData = {
                                 title: title,
                                 versionNo: versionData.versionNo,
