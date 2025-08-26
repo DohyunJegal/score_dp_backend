@@ -147,8 +147,7 @@ public class UserService {
                 
                 // pGreat 디버깅 로그 추가
                 Integer pGreat = songDto.getPGreat();
-                log.debug("Song: {}, pGreat from DTO: {}", songDto.getTitle(), pGreat);
-                
+
                 // UserScore 엔티티 생성
                 UserScoreEntity userScore = UserScoreEntity.builder()
                         .user(user)
@@ -159,9 +158,7 @@ public class UserService {
                         .clearLamp(parseClearLamp(songDto.getClearLamp()))
                         .pGreat(pGreat)
                         .build();
-                
-                log.debug("UserScore entity pGreat before save: {}", userScore.getPGreat());
-                
+
                 userScoreEntityRepository.save(userScore);
                 savedCount++;
                 
@@ -169,8 +166,7 @@ public class UserService {
                 log.warn("Failed to save score for song: {} ({})", songDto.getTitle(), songDto.getDifficulty(), e);
             }
         }
-        
-        log.info("Saved {} scores for user: {}", savedCount, user.getDjName());
+
         return savedCount;
     }
     
@@ -238,9 +234,7 @@ public class UserService {
                             .clearLamp(parseClearLamp(songDto.getClearLamp()))
                             .pGreat(pGreat)
                             .build();
-                    
-                    log.debug("New UserScore entity pGreat before save: {}", newScore.getPGreat());
-                    
+
                     userScoreEntityRepository.save(newScore);
                     newCount++;
                 }
@@ -251,9 +245,6 @@ public class UserService {
                 log.warn("Failed to update score for song: {} ({})", songDto.getTitle(), songDto.getDifficulty(), e);
             }
         }
-        
-        log.info("Updated scores for user {}: {} total, {} updated, {} new", 
-                user.getDjName(), totalCount, updatedCount, newCount);
         
         return new ScoreUpdateResult(totalCount, updatedCount, newCount);
     }
@@ -272,8 +263,6 @@ public class UserService {
         
         for (SongEntity existingSong : songsInVersion) {
             if (TitleNormalizer.isMatching(songDto.getTitle(), existingSong.getTitle())) {
-                log.info("Found matching song with normalized title: '{}' -> '{}'", 
-                        songDto.getTitle(), existingSong.getTitle());
                 return existingSong;
             }
         }
