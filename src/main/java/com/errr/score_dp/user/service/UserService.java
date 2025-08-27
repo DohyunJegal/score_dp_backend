@@ -278,6 +278,15 @@ public class UserService {
             }
         }
         
+        // 3. 전체 데이터베이스에서 정규화된 제목으로 검색 (버전 무관)
+        List<SongEntity> allSongs = songEntityRepository.findAll();
+        
+        for (SongEntity existingSong : allSongs) {
+            if (TitleNormalizer.isMatching(songDto.getTitle(), existingSong.getTitle())) {
+                return existingSong;
+            }
+        }
+        
         // 매칭되는 곡이 없으면 null 반환
         log.warn("No matching song found for: '{}' (Version: {}). Skipping this song.", 
                 songDto.getTitle(), songDto.getVersionNo());
