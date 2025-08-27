@@ -181,8 +181,6 @@ const IIDXSeriesCrawler = {
             formData.append('s', '1');
             formData.append('rival', '');
 
-            console.log(`Fetching data for version ${versionId}...`);
-
             // AJAX 요청으로 해당 버전 페이지 가져오기
             const response = await fetch(baseUrl, {
                 method: 'POST',
