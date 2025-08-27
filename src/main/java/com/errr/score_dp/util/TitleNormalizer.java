@@ -6,9 +6,40 @@ import java.util.regex.Pattern;
 
 @Slf4j
 public class TitleNormalizer {
-    
-    private static final Pattern SPECIAL_CHARS = Pattern.compile("[\\s\\-_\\(\\)\\[\\]\\{\\}†‡~\\|\\\\]+");
+    private static final Pattern SPECIAL_CHARS = Pattern.compile("[\\s_\\(\\)\\[\\]\\{\\}†‡~\\|\\\\-]+");
     private static final Pattern FULL_WIDTH = Pattern.compile("[\uFF01-\uFF5E]");
+
+    // 그리스 문자 -> 라틴 문자 매핑
+    private static final String[][] GREEK_TO_LATIN = {
+        {"Α", "A"}, {"α", "a"}, {"Β", "B"}, {"β", "b"}, {"Γ", "G"}, {"γ", "g"},
+        {"Δ", "D"}, {"δ", "d"}, {"Ε", "E"}, {"ε", "e"}, {"Ζ", "Z"}, {"ζ", "z"},
+        {"Η", "H"}, {"η", "h"}, {"Θ", "TH"}, {"θ", "th"}, {"Ι", "I"}, {"ι", "i"},
+        {"Κ", "K"}, {"κ", "k"}, {"Λ", "L"}, {"λ", "l"}, {"Μ", "M"}, {"μ", "m"},
+        {"Ν", "N"}, {"ν", "n"}, {"Ξ", "X"}, {"ξ", "x"}, {"Ο", "O"}, {"ο", "o"},
+        {"Π", "P"}, {"π", "p"}, {"Ρ", "R"}, {"ρ", "r"}, {"Σ", "S"}, {"σ", "s"}, {"ς", "s"},
+        {"Τ", "T"}, {"τ", "t"}, {"Υ", "Y"}, {"υ", "y"}, {"Φ", "F"}, {"φ", "f"},
+        {"Χ", "X"}, {"χ", "x"}, {"Ψ", "PS"}, {"ψ", "ps"}, {"Ω", "O"}, {"ω", "o"}
+    };
+    // 가타카나 반각 -> 전각 매핑
+    private static final String[][] KATAKANA_HALF_TO_FULL = {
+        {"ｱ", "ア"}, {"ｲ", "イ"}, {"ｳ", "ウ"}, {"ｴ", "エ"}, {"ｵ", "オ"},
+        {"ｶ", "カ"}, {"ｷ", "キ"}, {"ｸ", "ク"}, {"ｹ", "ケ"}, {"ｺ", "コ"},
+        {"ｻ", "サ"}, {"ｼ", "シ"}, {"ｽ", "ス"}, {"ｾ", "セ"}, {"ｿ", "ソ"},
+        {"ﾀ", "タ"}, {"ﾁ", "チ"}, {"ﾂ", "ツ"}, {"ﾃ", "テ"}, {"ﾄ", "ト"},
+        {"ﾅ", "ナ"}, {"ﾆ", "ニ"}, {"ﾇ", "ヌ"}, {"ﾈ", "ネ"}, {"ﾉ", "ノ"},
+        {"ﾊ", "ハ"}, {"ﾋ", "ヒ"}, {"ﾌ", "フ"}, {"ﾍ", "ヘ"}, {"ﾎ", "ホ"},
+        {"ﾏ", "マ"}, {"ﾐ", "ミ"}, {"ﾑ", "ム"}, {"ﾒ", "メ"}, {"ﾓ", "モ"},
+        {"ﾔ", "ヤ"}, {"ﾕ", "ユ"}, {"ﾖ", "ヨ"},
+        {"ﾗ", "ラ"}, {"ﾘ", "リ"}, {"ﾙ", "ル"}, {"ﾚ", "レ"}, {"ﾛ", "ロ"},
+        {"ﾜ", "ワ"}, {"ｦ", "ヲ"}, {"ﾝ", "ン"},
+        {"ｯ", "ッ"}, {"ｬ", "ャ"}, {"ｭ", "ュ"}, {"ｮ", "ョ"},
+        // 탁음 반각 가타카나
+        {"ｶﾞ", "ガ"}, {"ｷﾞ", "ギ"}, {"ｸﾞ", "グ"}, {"ｹﾞ", "ゲ"}, {"ｺﾞ", "ゴ"},
+        {"ｻﾞ", "ザ"}, {"ｼﾞ", "ジ"}, {"ｽﾞ", "ズ"}, {"ｾﾞ", "ゼ"}, {"ｿﾞ", "ゾ"},
+        {"ﾀﾞ", "ダ"}, {"ﾁﾞ", "ヂ"}, {"ﾂﾞ", "ヅ"}, {"ﾃﾞ", "デ"}, {"ﾄﾞ", "ド"},
+        {"ﾊﾞ", "バ"}, {"ﾋﾞ", "ビ"}, {"ﾌﾞ", "ブ"}, {"ﾍﾞ", "ベ"}, {"ﾎﾞ", "ボ"},
+        {"ﾊﾟ", "パ"}, {"ﾋﾟ", "ピ"}, {"ﾌﾟ", "プ"}, {"ﾍﾟ", "ペ"}, {"ﾎﾟ", "ポ"}
+    };
     
     public static String normalize(String title) {
         if (title == null || title.trim().isEmpty()) {
@@ -19,6 +50,12 @@ public class TitleNormalizer {
         
         // 전각 문자를 반각으로 변환
         normalized = convertFullWidthToHalfWidth(normalized);
+        
+        // 가타카나 반각을 전각으로 변환
+        normalized = convertKatakanaHalfToFull(normalized);
+        
+        // 그리스 문자를 라틴 문자로 변환
+        normalized = convertGreekToLatin(normalized);
         
         // 특수 문자 제거 및 공백 정리
         normalized = SPECIAL_CHARS.matcher(normalized).replaceAll("");
@@ -43,6 +80,26 @@ public class TitleNormalizer {
         }
         
         return result.toString();
+    }
+    
+    private static String convertKatakanaHalfToFull(String input) {
+        String result = input;
+        
+        for (String[] mapping : KATAKANA_HALF_TO_FULL) {
+            result = result.replace(mapping[0], mapping[1]);
+        }
+        
+        return result;
+    }
+    
+    private static String convertGreekToLatin(String input) {
+        String result = input;
+        
+        for (String[] mapping : GREEK_TO_LATIN) {
+            result = result.replace(mapping[0], mapping[1]);
+        }
+        
+        return result;
     }
     
     public static boolean isMatching(String title1, String title2) {

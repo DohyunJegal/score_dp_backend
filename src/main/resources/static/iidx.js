@@ -324,26 +324,27 @@ const IIDXSeriesCrawler = {
                         });
 
                         // 텍스트에서 점수 정보 추출
-                        const textContent = scoreCell.textContent;
-                        const lines = textContent.split('\n').map(line => line.trim()).filter(line => line);
+                        const textContent = scoreCell.textContent || scoreCell.innerText || '';
+                        const lines = textContent.split(/[\n\r]+/)
+                            .map(line => line.trim())
+                            .filter(line => line && line !== difficulty);
 
                         let score = 0;
                         let pGreat = 0;
 
-                        // 점수 라인 찾기 (숫자로 시작하는 라인)
+                        // 점수 라인 찾기 (숫자를 포함하는 라인)
                         for (let line of lines) {
-                            if (line && line !== difficulty) {
-                                const scoreMatch = line.match(/^(\d+)/);
-                                if (scoreMatch) {
-                                    score = parseInt(scoreMatch[1]);
+                            const scoreMatch = line.match(/(\d+)/);
+                            if (scoreMatch && parseInt(scoreMatch[1]) > 0) {
+                                score = parseInt(scoreMatch[1]);
 
-                                    // 판정 정보 추출 (괄호 안의 숫자들)
-                                    const judgmentMatch = line.match(/\((\d+)\/(\d+)\)/);
-                                    if (judgmentMatch) {
-                                        pGreat = parseInt(judgmentMatch[1]);
-                                    }
-                                    break;
+                                // 판정 정보 추출 (괄호 안의 숫자)
+                                const judgmentMatch = line.match(/\((\d+)\/(\d+)\)/);
+                                if (judgmentMatch) {
+                                    pGreat = parseInt(judgmentMatch[1]);
                                 }
+                                
+                                break;
                             }
                         }
 
