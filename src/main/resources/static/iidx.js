@@ -731,11 +731,6 @@ const IIDXSeriesCrawler = {
         this.updateProgress('Generating results...', 32, 32);
 
         console.log(`총 곡 수: ${allData.songs.length}개`);
-        
-        // 수집된 곡들을 한 줄씩 표시
-        allData.songs.forEach(song => {
-            console.log(`${song.title} [${song.difficulty.toUpperCase()}] ${song.djLevel} ${song.score} (${song.clearLamp})`);
-        });
 
         if (allData.errors.length > 0) {
             console.log('\\n오류 목록:');
