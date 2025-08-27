@@ -21,6 +21,22 @@ public class TitleNormalizer {
         {"Τ", "T"}, {"τ", "t"}, {"Υ", "Y"}, {"υ", "y"}, {"Φ", "F"}, {"φ", "f"},
         {"Χ", "X"}, {"χ", "x"}, {"Ψ", "PS"}, {"ψ", "ps"}, {"Ω", "O"}, {"ω", "o"}
     };
+    
+    // 특수 문자 정규화 매핑 (유니코드 특수문자들)
+    private static final String[][] SPECIAL_CHAR_NORMALIZATIONS = {
+        // 라틴 확장 문자들
+        {"Ø", "0"}, {"ø", "o"}, {"§", "S"}, {"ə", "e"}, {"ə̃", "en"},
+        // 액센트 문자들
+        {"é", "e"}, {"è", "e"}, {"ê", "e"}, {"ë", "e"},
+        {"á", "a"}, {"à", "a"}, {"â", "a"}, {"ä", "a"}, {"ã", "a"},
+        {"í", "i"}, {"ì", "i"}, {"î", "i"}, {"ï", "i"},
+        {"ó", "o"}, {"ò", "o"}, {"ô", "o"}, {"ö", "o"}, {"õ", "o"},
+        {"ú", "u"}, {"ù", "u"}, {"û", "u"}, {"ü", "u"},
+        {"ñ", "n"}, {"ç", "c"}, {"ß", "ss"},
+        // 물결표 변형들
+        {"～", ""}, {"〜", ""}, {"∼", ""}
+    };
+    
     // 가타카나 반각 -> 전각 매핑
     private static final String[][] KATAKANA_HALF_TO_FULL = {
         {"ｱ", "ア"}, {"ｲ", "イ"}, {"ｳ", "ウ"}, {"ｴ", "エ"}, {"ｵ", "オ"},
@@ -55,6 +71,9 @@ public class TitleNormalizer {
         // 가타카나 반각을 전각으로 변환
         normalized = convertKatakanaHalfToFull(normalized);
         
+        // 일부 특수 문자 정규화
+        normalized = normalizeSpecialChars(normalized);
+        
         // 그리스 문자를 라틴 문자로 변환
         normalized = convertGreekToLatin(normalized);
         
@@ -87,6 +106,16 @@ public class TitleNormalizer {
         String result = input;
         
         for (String[] mapping : KATAKANA_HALF_TO_FULL) {
+            result = result.replace(mapping[0], mapping[1]);
+        }
+        
+        return result;
+    }
+    
+    private static String normalizeSpecialChars(String input) {
+        String result = input;
+        
+        for (String[] mapping : SPECIAL_CHAR_NORMALIZATIONS) {
             result = result.replace(mapping[0], mapping[1]);
         }
         
