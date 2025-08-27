@@ -142,8 +142,13 @@ public class UserService {
             }
             
             try {
-                // Song 엔티티 찾기 또는 생성
-                SongEntity songEntity = findOrCreateSong(songDto);
+                // Song 엔티티 찾기
+                SongEntity songEntity = findSong(songDto);
+                
+                // 매칭되는 곡이 없으면 스킵
+                if (songEntity == null) {
+                    continue;
+                }
                 
                 // pGreat 디버깅 로그 추가
                 Integer pGreat = songDto.getPGreat();
@@ -183,8 +188,14 @@ public class UserService {
             }
             
             try {
-                // Song 엔티티 찾기 또는 생성
-                SongEntity songEntity = findOrCreateSong(songDto);
+                // Song 엔티티 찾기
+                SongEntity songEntity = findSong(songDto);
+                
+                // 매칭되는 곡이 없으면 스킵
+                if (songEntity == null) {
+                    continue;
+                }
+                
                 UserScoreEntity.Difficulty difficulty = parseDifficulty(songDto.getDifficulty());
                 
                 Optional<UserScoreEntity> existingScore = userScoreEntityRepository
@@ -249,7 +260,7 @@ public class UserService {
         return new ScoreUpdateResult(totalCount, updatedCount, newCount);
     }
     
-    private SongEntity findOrCreateSong(UserCrawledDataRequestDto.SongScoreDto songDto) {
+    private SongEntity findSong(UserCrawledDataRequestDto.SongScoreDto songDto) {
         // 먼저 정확한 제목으로 검색
         Optional<SongEntity> exactMatch = songEntityRepository
                 .findByTitleAndVersionNo(songDto.getTitle(), songDto.getVersionNo());
@@ -267,15 +278,10 @@ public class UserService {
             }
         }
         
-        // 매칭되는 곡이 없으면 새로운 Song 생성
-        SongEntity newSong = SongEntity.builder()
-                .title(songDto.getTitle())
-                .versionNo(songDto.getVersionNo())
-                .versionName(songDto.getVersionName())
-                .build();
-        
-        log.info("Created new song: '{}' (Version: {})", songDto.getTitle(), songDto.getVersionNo());
-        return songEntityRepository.save(newSong);
+        // 매칭되는 곡이 없으면 null 반환
+        log.warn("No matching song found for: '{}' (Version: {}). Skipping this song.", 
+                songDto.getTitle(), songDto.getVersionNo());
+        return null;
     }
     
     private UserScoreEntity.Difficulty parseDifficulty(String difficulty) {

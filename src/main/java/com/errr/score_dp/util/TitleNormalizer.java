@@ -6,7 +6,8 @@ import java.util.regex.Pattern;
 
 @Slf4j
 public class TitleNormalizer {
-    private static final Pattern SPECIAL_CHARS = Pattern.compile("[\\s_\\(\\)\\[\\]\\{\\}†‡~\\|\\\\-]+");
+    // 영문자, 숫자, 한글, 일본어(히라가나/가타카나/한자)만 남기고 모든 특수문자 제거
+    private static final Pattern SPECIAL_CHARS = Pattern.compile("[^a-zA-Z0-9\\u4e00-\\u9fff\\u3040-\\u309f\\u30a0-\\u30ff\\uac00-\\ud7af]+");
     private static final Pattern FULL_WIDTH = Pattern.compile("[\uFF01-\uFF5E]");
 
     // 그리스 문자 -> 라틴 문자 매핑
