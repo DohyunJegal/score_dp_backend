@@ -121,7 +121,7 @@ const IIDXSeriesCrawler = {
             for (let versionId = 31; versionId >= 0; versionId--) {
                 try {
                     const versionName = this.getVersionName(versionId);
-                    console.log(`\nProcessing version ${versionId}: ${versionName}`);
+                    console.log(`\nProcessing version ${versionId + 1}: ${versionName}`);
                     this.updateProgress(`Processing ${versionName}...`, 31 - versionId, 32);
 
                     // 해당 버전의 데이터 가져오기
