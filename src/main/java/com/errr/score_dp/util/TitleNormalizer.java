@@ -59,11 +59,17 @@ public class TitleNormalizer {
         {"∞", "oo"},
         // ≡+≡
         {"≡", "三"}, {"+", "十"},
+        // ULTiM∧TE
+        {"Ｔ", "T"}, {"ｉ", "i"}, {"Ｍ", "M"}, {"Λ", "A"}, {"Ｅ", "E"},
+        // LOVE WILL・・・
+        {"・", "."},
 
         // VIBRΛ
         {"VIBRΛ", "VIBRA"},
         // 焱影 (홈페이지는 火影)
-        {"火影", "焱影"}
+        {"火影", "焱影"},
+        // L'amour et la liberté (홈페이지는 libert?)
+        {"libert?", "liberte"}
     };
     
     // 가타카나 반각 -> 전각 매핑

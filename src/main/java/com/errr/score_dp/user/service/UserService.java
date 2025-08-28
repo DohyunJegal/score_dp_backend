@@ -32,24 +32,19 @@ public class UserService {
     
     @Transactional
     public UserResponseDto registerUser(String iidxId, UserCrawledDataRequestDto requestDto) {
-        log.info("Registering new user with IIDX ID: {}", iidxId);
-        
-        // 이미 존재하는지 확인
+        // 기존 사용자 확인
         if (userEntityRepository.existsByIidxId(iidxId)) {
-            return UserResponseDto.builder()
-                    .success(false)
-                    .message("User already exists with IIDX ID: " + iidxId)
-                    .build();
+            return updateUserData(iidxId, requestDto);
         }
         
         try {
-            // 사용자 생성
+            // 새 사용자 등록
             UserEntity user = UserEntity.builder()
                     .djName(requestDto.getUserInfo().getDjName())
                     .iidxId(requestDto.getUserInfo().getIidxId())
                     .dpRank(requestDto.getUserInfo().getDpRank())
                     .build();
-            
+
             UserEntity savedUser = userEntityRepository.save(user);
             log.info("Created new user: {} ({})", savedUser.getDjName(), savedUser.getIidxId());
             
@@ -79,8 +74,6 @@ public class UserService {
     
     @Transactional
     public UserResponseDto updateUserData(String iidxId, UserCrawledDataRequestDto requestDto) {
-        log.info("Updating user data for IIDX ID: {}", iidxId);
-        
         Optional<UserEntity> userOpt = userEntityRepository.findByIidxId(iidxId);
         if (userOpt.isEmpty()) {
             return UserResponseDto.builder()

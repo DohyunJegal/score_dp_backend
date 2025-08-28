@@ -16,7 +16,7 @@ public class SongController {
     
     private final SongService songService;
     
-    @GetMapping("/{level}")
+    @GetMapping("/songs/{level}")
     public ResponseEntity<SongsByLevelResponseDto> getSongsByLevel(@PathVariable Integer level) {
         log.info("Received request for songs of level: {}", level);
         

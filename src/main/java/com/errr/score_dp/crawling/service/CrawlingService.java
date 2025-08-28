@@ -10,6 +10,7 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ public class CrawlingService {
     private int versionCounter = 1;
 
     @Transactional
+    @CacheEvict(value = {"songsByLevel", "songsWithUserData"}, allEntries = true)
     public List<SongEntity> crawlAndSaveSongs() throws IOException {
         log.info("Starting crawling transaction from: {}", TARGET_URL);
 
