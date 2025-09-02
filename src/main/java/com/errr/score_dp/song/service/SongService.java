@@ -101,8 +101,6 @@ public class SongService {
 
 	@Cacheable(value = "songsWithUserData", key = "#iidxId + '_' + #level")
 	public SongsWithUserDataResponseDto getSongsByLevelWithUserData(String iidxId, Integer level) {
-		log.info("Getting songs by level {} with user data for IIDX ID: {}", level, iidxId);
-
 		try {
 			// 유저 정보 조회
 			Optional<UserEntity> userOpt = userEntityRepository.findByIidxId(iidxId);
