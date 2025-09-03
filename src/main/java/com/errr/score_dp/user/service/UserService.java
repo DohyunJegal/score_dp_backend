@@ -11,6 +11,7 @@ import com.errr.score_dp.user.repository.UserScoreEntityRepository;
 import com.errr.score_dp.util.TitleNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +32,7 @@ public class UserService {
     }
     
     @Transactional
+    @CacheEvict(value = "songsWithUserData", allEntries = true)
     public UserResponseDto registerUser(String iidxId, UserCrawledDataRequestDto requestDto) {
         // 기존 사용자 확인
         if (userEntityRepository.existsByIidxId(iidxId)) {
@@ -73,6 +75,7 @@ public class UserService {
     }
     
     @Transactional
+    @CacheEvict(value = "songsWithUserData", allEntries = true)
     public UserResponseDto updateUserData(String iidxId, UserCrawledDataRequestDto requestDto) {
         Optional<UserEntity> userOpt = userEntityRepository.findByIidxId(iidxId);
         if (userOpt.isEmpty()) {
