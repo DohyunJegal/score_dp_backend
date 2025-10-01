@@ -1,3 +1,5 @@
+const CURRENT_IIDX_VERSION = 33; // Sparkle Shower
+
 const IIDXSeriesCrawler = {
 
     // 시작 함수 - 사용자 정보 가져오고 시작
@@ -17,7 +19,7 @@ const IIDXSeriesCrawler = {
 
     // 사용자 정보 가져오기
     fetchUserInfo: async function () {
-        const statusUrl = 'https://p.eagate.573.jp/game/2dx/32/djdata/status.html';
+        const statusUrl = `https://p.eagate.573.jp/game/2dx/${CURRENT_IIDX_VERSION}/djdata/status.html`;
 
         console.log('Fetching user info...');
 
@@ -107,22 +109,22 @@ const IIDXSeriesCrawler = {
             songs: [],
             versions: [],
             extractedAt: new Date().toISOString(),
-            totalVersions: 32,
+            totalVersions: CURRENT_IIDX_VERSION,
             processedVersions: 0,
             errors: []
         };
 
         // 진행 상황 표시 UI로 변경
         this.showProgressUI();
-        this.updateProgress('Starting crawl...', 0, 32);
+        this.updateProgress('Starting crawl...', 0, CURRENT_IIDX_VERSION);
 
         try {
-            // 31부터 0까지 모든 버전 처리
-            for (let versionId = 31; versionId >= 0; versionId--) {
+            // (최신 버전 - 1)부터 0까지 모든 버전 처리
+            for (let versionId = CURRENT_IIDX_VERSION - 1; versionId >= 0; versionId--) {
                 try {
                     const versionName = this.getVersionName(versionId);
                     console.log(`\nProcessing version ${versionId + 1}: ${versionName}`);
-                    this.updateProgress(`Processing ${versionName}...`, 31 - versionId, 32);
+                    this.updateProgress(`Processing ${versionName}...`, CURRENT_IIDX_VERSION - 1 - versionId, CURRENT_IIDX_VERSION);
 
                     // 해당 버전의 데이터 가져오기
                     const versionData = await this.fetchVersionData(versionId, versionName);
@@ -134,10 +136,10 @@ const IIDXSeriesCrawler = {
                         allData.processedVersions++;
 
                         console.log(`✅ Added ${versionData.songs.length} played songs from ${versionName}`);
-                        this.updateProgress(`✅ ${versionName}: ${versionData.songs.length} songs`, 31 - versionId + 1, 32);
+                        this.updateProgress(`✅ ${versionName}: ${versionData.songs.length} songs`, CURRENT_IIDX_VERSION - 1 - versionId + 1, CURRENT_IIDX_VERSION);
                     } else {
                         console.log(`No data found for ${versionName}`);
-                        this.updateProgress(`${versionName}: No data`, 31 - versionId + 1, 32);
+                        this.updateProgress(`${versionName}: No data`, CURRENT_IIDX_VERSION - 1 - versionId + 1, CURRENT_IIDX_VERSION);
                     }
 
                     // 서버 부하 방지를 위한 대기 (0.5초)
@@ -146,7 +148,7 @@ const IIDXSeriesCrawler = {
                 } catch (error) {
                     console.error(`Error processing version ${versionId}:`, error);
                     allData.errors.push(`Version ${versionId}: ${error.message}`);
-                    this.updateProgress(`Version ${versionId} failed`, 31 - versionId + 1, 32);
+                    this.updateProgress(`Version ${versionId} failed`, CURRENT_IIDX_VERSION - 1 - versionId + 1, CURRENT_IIDX_VERSION);
                 }
             }
 
@@ -156,7 +158,7 @@ const IIDXSeriesCrawler = {
         }
 
         // 완료 처리
-        this.updateProgress('Crawling completed!', 32, 32);
+        this.updateProgress('Crawling completed!', CURRENT_IIDX_VERSION, CURRENT_IIDX_VERSION);
         console.log(`\nCrawling completed!`);
         console.log(`Total songs: ${allData.songs.length}`);
         console.log(`Errors: ${allData.errors.length}`);
@@ -172,7 +174,7 @@ const IIDXSeriesCrawler = {
     // 특정 버전의 데이터 가져오기
     fetchVersionData: async function (versionId, versionName) {
         try {
-            const baseUrl = 'https://p.eagate.573.jp/game/2dx/32/djdata/music/series.html';
+            const baseUrl = `https://p.eagate.573.jp/game/2dx/${CURRENT_IIDX_VERSION}/djdata/music/series.html`;
 
             // POST 요청을 위한 폼 데이터 준비
             const formData = new FormData();
@@ -341,7 +343,7 @@ const IIDXSeriesCrawler = {
                                 if (judgmentMatch) {
                                     pGreat = parseInt(judgmentMatch[1]);
                                 }
-                                
+
                                 break;
                             }
                         }
@@ -377,6 +379,7 @@ const IIDXSeriesCrawler = {
     // 버전 ID로 버전명 가져오기
     getVersionName: function (versionId) {
         const versionMap = {
+            32: 'Sparkle Shower',
             31: 'Pinky Crush',
             30: 'EPOLIS',
             29: 'RESIDENT',
@@ -450,6 +453,7 @@ const IIDXSeriesCrawler = {
         if (normalized.includes('resident')) return 30;
         if (normalized.includes('epolis')) return 31;
         if (normalized.includes('pinky crush')) return 32;
+        if (normalized.includes('sparkle shower')) return 33;
 
         return versionId + 1; // 기본값
     },
@@ -657,7 +661,7 @@ const IIDXSeriesCrawler = {
                 <div style="background: rgba(255,255,255,0.1); border-radius: 4px; height: 20px; overflow: hidden; margin-bottom: 10px; border: 1px solid #555;">
                     <div class="progress-bar" style="background: #666; height: 100%; width: 0%; transition: width 0.3s ease;"></div>
                 </div>
-                <div class="progress-count" style="text-align: center; font-size: 12px; opacity: 0.8;">0 / 32</div>
+                <div class="progress-count" style="text-align: center; font-size: 12px; opacity: 0.8;">0 / ${CURRENT_IIDX_VERSION}</div>
             `;
         }
 
@@ -685,7 +689,7 @@ const IIDXSeriesCrawler = {
     },
 
     // 진행 상황 애니메이션 시작
-    startProgressAnimation: function(baseMessage) {
+    startProgressAnimation: function (baseMessage) {
         const ui = document.querySelector('.iidx-crawler-ui');
         if (!ui) return;
 
@@ -695,12 +699,12 @@ const IIDXSeriesCrawler = {
         this.animationInterval = setInterval(() => {
             const dots = progressText.dataset.dots || '';
             let newDots = '';
-            
+
             if (dots === '') newDots = '.';
             else if (dots === '.') newDots = '..';
             else if (dots === '..') newDots = '...';
             else newDots = '';
-            
+
             progressText.dataset.dots = newDots;
             progressText.textContent = baseMessage + newDots;
         }, 500);
@@ -711,7 +715,7 @@ const IIDXSeriesCrawler = {
     },
 
     // 진행 상황 애니메이션 중지
-    stopProgressAnimation: function() {
+    stopProgressAnimation: function () {
         if (this.animationInterval) {
             clearInterval(this.animationInterval);
             this.animationInterval = null;
@@ -745,11 +749,11 @@ const IIDXSeriesCrawler = {
 
             // UI 최종 업데이트
             setTimeout(() => {
-                this.updateProgress(`Complete! ${allData.songs.length} songs saved to server`, 32, 32);
+                this.updateProgress(`Complete! ${allData.songs.length} songs saved to server`, CURRENT_IIDX_VERSION, CURRENT_IIDX_VERSION);
             }, 1000);
         } catch (error) {
             console.error('Failed to save data to server:', error);
-            this.updateProgress(`Data collected but failed to save to server`, 32, 32);
+            this.updateProgress(`Data collected but failed to save to server`, CURRENT_IIDX_VERSION, CURRENT_IIDX_VERSION);
         }
 
         return allData;
